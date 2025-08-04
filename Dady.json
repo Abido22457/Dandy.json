@@ -1,0 +1,93 @@
+{
+  "name": "Lead Collector - Instagram + TikTok + Fiverr",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "instagram-webhook"
+      },
+      "id": "webhook_instagram",
+      "name": "Webhook - Instagram",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [100, 100]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "tiktok-webhook"
+      },
+      "id": "webhook_tiktok",
+      "name": "Webhook - TikTok",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [100, 250]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fiverr-webhook"
+      },
+      "id": "webhook_fiverr",
+      "name": "Webhook - Fiverr",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [100, 400]
+    },
+    {
+      "parameters": {
+        "authentication": "none",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "method": "POST",
+        "responseFormat": "json",
+        "jsonParameters": true,
+        "options": {},
+        "bodyParametersJson": "{\n  \"model\": \"openrouter/auto\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a business assistant replying smartly to messages and comments.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"{{ $json.body.message || $json.body.comment }}\"\n    }\n  ]\n}"
+      },
+      "id": "gpt_reply",
+      "name": "GPT Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [300, 250],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "your-openrouter-api-key",
+          "name": "OpenRouter API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "sheetId": "your-sheet-id",
+        "range": "Clients!A1",
+        "valueInputMode": "RAW"
+      },
+      "id": "save_to_sheets",
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 1,
+      "position": [500, 250],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "your-google-credentials",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "webhook_instagram": {
+      "main": [ [ { "node": "gpt_reply", "type": "main", "index": 0 } ] ]
+    },
+    "webhook_tiktok": {
+      "main": [ [ { "node": "gpt_reply", "type": "main", "index": 0 } ] ]
+    },
+    "webhook_fiverr": {
+      "main": [ [ { "node": "gpt_reply", "type": "main", "index": 0 } ] ]
+    },
+    "gpt_reply": {
+      "main": [ [ { "node": "save_to_sheets", "type": "main", "index": 0 } ] ]
+    }
+  }
+}
